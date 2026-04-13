@@ -5,6 +5,7 @@ const required = [
   'AGORA_APP_CERTIFICATE',
   'AGORA_APP_KEY',
   'AGORA_CHAT_HOST',
+  'JWT_SECRET',
 ];
 
 for (const key of required) {
@@ -21,6 +22,10 @@ if (!orgName || !appName) {
 
 module.exports = {
   port: parseInt(process.env.PORT, 10) || 3000,
+  jwt: {
+    secret: process.env.JWT_SECRET,
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  },
   agora: {
     appId: process.env.AGORA_APP_ID,
     appCertificate: process.env.AGORA_APP_CERTIFICATE,

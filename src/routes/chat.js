@@ -1,62 +1,29 @@
 const express = require('express');
 const config = require('../config');
 const { buildUserToken, buildAppToken } = require('../lib/agoraToken');
-const { registerUser, getUser } = require('../lib/agoraChatClient');
+const { getUser } = require('../lib/agoraChatClient');
+const { requireAuth } = require('../lib/jwt');
 
 const router = express.Router();
 
-// POST /chat/register
-// Body: { username, password, nickname? }
-// Registers the user on Agora and returns a ready-to-use user token.
-router.post('/register', async (req, res) => {
-  const { username, password, nickname } = req.body || {};
-  if (!username || !password) {
-    return res
-      .status(400)
-      .json({ success: false, error: 'username and password are required' });
-  }
+const CHAT_TOKEN_TTL = 24 * 3600;
 
-  try {
-    const result = await registerUser({
-      username,
-      password,
-      nickname: nickname || username,
-    });
-
-    const userToken = buildUserToken(username);
-
-    return res.json({
-      success: true,
-      appKey: config.agora.appKey,
-      user: result.entities?.[0] || null,
-      userToken,
-      expiresInSeconds: 24 * 3600,
-    });
-  } catch (err) {
-    const status = err.response?.status || 500;
-    const data = err.response?.data || { message: err.message };
-    return res.status(status).json({ success: false, error: data });
-  }
-});
-
-// POST /chat/token
-// Body: { username }
-// Issues a fresh user token for an already-registered user.
-router.post('/token', (req, res) => {
-  const { username } = req.body || {};
-  if (!username) {
-    return res.status(400).json({ success: false, error: 'username is required' });
-  }
-  const userToken = buildUserToken(username);
+// POST /chat/refresh-token  (authenticated)
+// Re-issues a fresh Agora user token for the currently signed-in user.
+router.post('/refresh-token', requireAuth, (req, res) => {
+  const username = req.user.username;
   res.json({
     success: true,
-    appKey: config.agora.appKey,
-    userToken,
-    expiresInSeconds: 24 * 3600,
+    chat: {
+      appKey: config.agora.appKey,
+      userId: username,
+      userToken: buildUserToken(username, CHAT_TOKEN_TTL),
+      expiresInSeconds: CHAT_TOKEN_TTL,
+    },
   });
 });
 
-// GET /chat/users/:username — look up a user on Agora
+// GET /chat/users/:username — look up a user on Agora (debug helper)
 router.get('/users/:username', async (req, res) => {
   try {
     const data = await getUser(req.params.username);

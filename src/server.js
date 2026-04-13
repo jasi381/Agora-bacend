@@ -1,5 +1,6 @@
 const express = require('express');
 const config = require('./config');
+const authRoutes = require('./routes/auth');
 const chatRoutes = require('./routes/chat');
 
 const app = express();
@@ -13,6 +14,7 @@ app.get('/health', (_req, res) => {
   });
 });
 
+app.use('/auth', authRoutes);
 app.use('/chat', chatRoutes);
 
 app.use((err, _req, res, _next) => {
